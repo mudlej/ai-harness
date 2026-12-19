@@ -1,0 +1,3 @@
+[tui]
+status_line = ["model-with-reasoning", "current-dir", "git-branch", "branch-changes", "context-window-size", "context-used", "estimated-thread-cost", "task-progress", "run-state"]
+status_line_use_colors = true

@@ -33,3 +33,6 @@ work/
 # macOS metadata
 .DS_Store
 ._*
+
+# Python cache
+__pycache__/

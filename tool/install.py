@@ -5,9 +5,11 @@ import argparse
 import difflib
 import json
 import os
+import re
 import shutil
 import sys
 import time
+import tomllib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -22,6 +24,57 @@ def tools():
 def load_json(path):
     with open(path) as f:
         return json.load(f)
+
+
+def load_config(path):
+    if Path(path).suffix == ".toml":
+        with open(path, "rb") as f:
+            return tomllib.load(f)
+    return load_json(path)
+
+
+def dump_config(path, document):
+    if Path(path).suffix == ".toml":
+        text = dump_toml(document)
+        if tomllib.loads(text) != document:
+            raise ValueError(f"writing {path} as TOML would change its meaning")
+        return text
+    return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+
+
+BARE_KEY = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def toml_key(key):
+    return key if BARE_KEY.match(key) else json.dumps(key, ensure_ascii=False)
+
+
+def toml_value(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, list) and not any(isinstance(item, dict) for item in value):
+        return "[" + ", ".join(toml_value(item) for item in value) + "]"
+    raise ValueError(f"cannot write {type(value).__name__} as TOML")
+
+
+def dump_toml(document):
+    lines = []
+
+    def table(node, path):
+        scalars = {key: value for key, value in node.items() if not isinstance(value, dict)}
+        if path and (scalars or not any(isinstance(value, dict) for value in node.values())):
+            lines.extend(["", "[" + ".".join(map(toml_key, path)) + "]"])
+        lines.extend(f"{toml_key(key)} = {toml_value(value)}" for key, value in scalars.items())
+        for key, value in node.items():
+            if isinstance(value, dict):
+                table(value, path + [key])
+
+    table(document, [])
+    return "\n".join(lines).lstrip("\n") + "\n"
 
 
 class Installer:
@@ -70,9 +123,9 @@ class Installer:
 
     def merge(self, name, rules):
         destination = self.target / name
-        current = load_json(destination) if destination.exists() else {}
+        current = load_config(destination) if destination.exists() else {}
         merged = json.loads(json.dumps(current))
-        deep_merge(merged, load_json(self.source / name), set(rules.get("replace", [])), "")
+        deep_merge(merged, load_config(self.source / name), set(rules.get("replace", [])), "")
         for key_path in rules.get("unset", []):
             unset(merged, key_path)
         for rule in rules.get("prune", []):
@@ -87,11 +140,12 @@ class Installer:
                 print(f"      {line}")
         if self.dry_run:
             return
+        text = dump_config(destination, merged)
         if destination.exists():
             shutil.copy2(destination, self.backup_copy_path(destination))
         destination.parent.mkdir(parents=True, exist_ok=True)
         temporary = destination.with_name(destination.name + ".ai-harness-tmp")
-        temporary.write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n")
+        temporary.write_text(text)
         if destination.exists():
             shutil.copymode(destination, temporary)
         temporary.replace(destination)
@@ -161,11 +215,11 @@ def check():
         if ".git" in path.parts or not path.is_file():
             continue
         try:
-            if path.suffix == ".json":
-                load_json(path)
+            if path.suffix in (".json", ".toml"):
+                load_config(path)
             elif path.suffix == ".py":
                 compile(path.read_text(), str(path), "exec")
-        except (ValueError, SyntaxError) as error:
+        except (ValueError, SyntaxError, tomllib.TOMLDecodeError) as error:
             failures += 1
             print(f"{path.relative_to(REPO)}: {error}")
     for tool in tools():

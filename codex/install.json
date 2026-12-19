@@ -1,0 +1,6 @@
+{
+  "target": "~/.codex",
+  "merge": {
+    "config.toml": {}
+  }
+}
