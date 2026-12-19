@@ -1,0 +1,35 @@
+# Public repo: none of this may ever be committed.
+
+# Credentials and tokens
+.env
+.env.*
+*.key
+*.pem
+auth.json
+*credentials*
+*.token
+secrets/
+
+# Agent state, history and sessions
+history.jsonl
+sessions/
+session-env/
+shell-snapshots/
+file-history/
+projects/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.lock
+
+# Machine-local overrides
+*.local.json
+*.local.*
+
+# Local output
+work/
+
+# macOS metadata
+.DS_Store
+._*

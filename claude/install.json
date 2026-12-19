@@ -1,0 +1,9 @@
+{
+  "target": "~/.claude",
+  "link": ["statusline.py"],
+  "merge": {
+    "settings.json": {
+      "replace": ["permissions", "modelSettings"]
+    }
+  }
+}

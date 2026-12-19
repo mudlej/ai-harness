@@ -1,0 +1,130 @@
+{
+  "model": "opus",
+  "effortLevel": "high",
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Bash(git branch*)",
+      "Bash(git show*)",
+      "Bash(git blame*)",
+      "Bash(git remote -v*)",
+      "Bash(git -C * status*)",
+      "Bash(git -C * log*)",
+      "Bash(git -C * diff*)",
+      "Bash(git -C * branch*)",
+      "Bash(git -C * show*)",
+      "Bash(git -C * blame*)",
+      "Bash(git -C * remote -v*)",
+      "Bash(git -C * fetch*)",
+      "Bash(git -C * merge-tree*)",
+      "Bash(git -C * rev-parse*)",
+      "Bash(git -C * ls-files*)",
+      "Bash(gh issue comment*)",
+      "Bash(gh issue edit*)",
+      "Bash(glab mr note*)",
+      "Bash(pushd *)",
+      "Bash(popd*)",
+      "Bash(ls *)",
+      "Bash(pwd*)",
+      "Bash(wc *)",
+      "Bash(which *)",
+      "Bash(head*)",
+      "Bash(tail*)",
+      "Bash(sort*)",
+      "Bash(uniq*)",
+      "Bash(cut*)",
+      "Bash(tr *)",
+      "Bash(basename*)",
+      "Bash(dirname*)"
+    ],
+    "ask": [
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *--force*)",
+      "Bash(git push *--delete*)",
+      "Bash(git push * -d *)",
+      "Bash(git reset --hard*)",
+      "Bash(git branch -d*)",
+      "Bash(git branch -D*)",
+      "Bash(git branch --delete*)",
+      "Bash(git -C * push -f*)",
+      "Bash(git -C * push * -f*)",
+      "Bash(git -C * push *--force*)",
+      "Bash(git -C * push *--delete*)",
+      "Bash(git -C * push * -d *)",
+      "Bash(git -C * reset --hard*)",
+      "Bash(git -C * branch -d*)",
+      "Bash(git -C * branch -D*)",
+      "Bash(git -C * branch --delete*)",
+      "Bash(gh pr close*)",
+      "Bash(gh release create*)",
+      "Bash(gt delete*)",
+      "Bash(glab mr close*)",
+      "Bash(glab mr delete*)",
+      "Bash(glab mr rebase*)"
+    ],
+    "deny": [
+      "Bash(gh pr merge*)",
+      "Bash(glab mr merge*)",
+      "Bash(glab mr accept*)",
+      "Bash(gt merge*)",
+      "Bash(gh pr review*)",
+      "Bash(gh issue delete*)",
+      "Bash(gh repo delete*)",
+      "Bash(gh api *PATCH*)",
+      "Bash(gh api *patch*)",
+      "Bash(gh api *DELETE*)",
+      "Bash(gh api *delete*)",
+      "Bash(glab api *POST*)",
+      "Bash(glab api *post*)",
+      "Bash(glab api *PUT*)",
+      "Bash(glab api *put*)",
+      "Bash(glab api *PATCH*)",
+      "Bash(glab api *patch*)",
+      "Bash(glab api *DELETE*)",
+      "Bash(glab api *delete*)",
+      "Bash(glab api * -f *)",
+      "Bash(glab api * -F *)",
+      "Bash(glab api *--field*)",
+      "Bash(glab api *--raw-field*)"
+    ]
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high",
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "medium",
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000
+    }
+  },
+  "enabledPlugins": {
+    "clangd-lsp@claude-plugins-official": true,
+    "rust-analyzer-lsp@claude-plugins-official": true
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline.py",
+    "refreshInterval": 10
+  },
+  "theme": "auto",
+  "spinnerVerbs": {
+    "mode": "replace",
+    "verbs": [
+      "Thinking"
+    ]
+  },
+  "autoUpdatesChannel": "latest"
+}

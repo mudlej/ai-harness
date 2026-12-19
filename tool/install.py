@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Install the harness into this home. See README.md for the install.json format."""
+
+import argparse
+import difflib
+import json
+import os
+import shutil
+import sys
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+BACKUP_ROOT = DATA / "ai-harness" / "backups" / time.strftime("%Y%m%d-%H%M%S")
+
+
+def tools():
+    return sorted(p.parent.name for p in REPO.glob("*/install.json") if p.parent.name != "archived")
+
+
+def load_json(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+class Installer:
+    def __init__(self, tool, dry_run):
+        self.tool = tool
+        self.dry_run = dry_run
+        self.source = REPO / tool
+        self.manifest = load_json(self.source / "install.json")
+        self.target = Path(os.path.expanduser(self.manifest["target"]))
+        self.changes = 0
+
+    def say(self, message):
+        self.changes += 1
+        print(f"  {'would ' if self.dry_run else ''}{message}")
+
+    def backup(self, path):
+        destination = BACKUP_ROOT / self.tool / path.relative_to(self.target)
+        if self.dry_run:
+            return destination
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(path), str(destination))
+        return destination
+
+    def run(self):
+        print(f"{self.tool} -> {self.target}")
+        for name in self.manifest.get("link", []):
+            self.link(name)
+        for name, rules in self.manifest.get("merge", {}).items():
+            self.merge(name, rules)
+        for entry in self.manifest.get("remove", []):
+            self.remove(entry)
+        if not self.changes:
+            print("  up to date")
+
+    def link(self, name):
+        source = self.source / name
+        destination = self.target / name
+        if destination.is_symlink() and destination.resolve() == source.resolve():
+            return
+        if destination.exists() or destination.is_symlink():
+            self.say(f"back up {destination} to {self.backup(destination)}")
+        self.say(f"link {destination} -> {source}")
+        if not self.dry_run:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.symlink_to(source)
+
+    def merge(self, name, rules):
+        destination = self.target / name
+        current = load_json(destination) if destination.exists() else {}
+        merged = json.loads(json.dumps(current))
+        deep_merge(merged, load_json(self.source / name), set(rules.get("replace", [])), "")
+        for key_path in rules.get("unset", []):
+            unset(merged, key_path)
+        for rule in rules.get("prune", []):
+            prune(merged, rule["path"], rule["contains"])
+        if merged == current:
+            return
+        before = json.dumps(current, indent=2).splitlines()
+        after = json.dumps(merged, indent=2).splitlines()
+        self.say(f"merge into {destination}:")
+        for line in difflib.unified_diff(before, after, lineterm="", n=1):
+            if not line.startswith(("---", "+++")):
+                print(f"      {line}")
+        if self.dry_run:
+            return
+        if destination.exists():
+            shutil.copy2(destination, self.backup_copy_path(destination))
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        temporary = destination.with_name(destination.name + ".ai-harness-tmp")
+        temporary.write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n")
+        if destination.exists():
+            shutil.copymode(destination, temporary)
+        temporary.replace(destination)
+
+    def backup_copy_path(self, path):
+        destination = BACKUP_ROOT / self.tool / path.relative_to(self.target)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        return destination
+
+    def remove(self, entry):
+        if isinstance(entry, str):
+            entry = {"path": entry}
+        for path in sorted(self.target.glob(entry["path"])):
+            if path.is_symlink() or not path.exists():
+                continue
+            needle = entry.get("only_if_contains")
+            if needle and (path.is_dir() or needle not in path.read_text(errors="replace")):
+                continue
+            self.say(f"move {path} to {self.backup(path)}")
+
+
+def deep_merge(target, source, replace, prefix):
+    for key, value in source.items():
+        key_path = f"{prefix}{key}"
+        if isinstance(value, dict) and isinstance(target.get(key), dict) and key_path not in replace:
+            deep_merge(target[key], value, replace, key_path + ".")
+        else:
+            target[key] = value
+
+
+def walk(document, key_path):
+    *parents, last = key_path.split(".")
+    node = document
+    chain = []
+    for key in parents:
+        if not isinstance(node, dict) or key not in node:
+            return None, None, []
+        chain.append((node, key))
+        node = node[key]
+    return node, last, chain
+
+
+def drop_empty(chain):
+    for node, key in reversed(chain):
+        if node[key] in ({}, []):
+            del node[key]
+
+
+def unset(document, key_path):
+    node, last, chain = walk(document, key_path)
+    if isinstance(node, dict) and last in node:
+        del node[last]
+        drop_empty(chain)
+
+
+def prune(document, key_path, needle):
+    node, last, chain = walk(document, key_path)
+    if not isinstance(node, dict) or not isinstance(node.get(last), list):
+        return
+    node[last] = [item for item in node[last] if needle not in json.dumps(item)]
+    drop_empty(chain + [(node, last)])
+
+
+def check():
+    failures = 0
+    for path in sorted(REPO.rglob("*")):
+        if ".git" in path.parts or not path.is_file():
+            continue
+        try:
+            if path.suffix == ".json":
+                load_json(path)
+            elif path.suffix == ".py":
+                compile(path.read_text(), str(path), "exec")
+        except (ValueError, SyntaxError) as error:
+            failures += 1
+            print(f"{path.relative_to(REPO)}: {error}")
+    for tool in tools():
+        manifest = load_json(REPO / tool / "install.json")
+        for name in [*manifest.get("link", []), *manifest.get("merge", {})]:
+            if not (REPO / tool / name).exists():
+                failures += 1
+                print(f"{tool}/install.json: {name} is missing from {tool}/")
+    print("check failed" if failures else "check passed")
+    return 1 if failures else 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Install the harness into this home.")
+    parser.add_argument("tools", nargs="*", help=f"tools to install (default: all of {', '.join(tools())})")
+    parser.add_argument("--dry-run", action="store_true", help="show what would change, change nothing")
+    parser.add_argument("--check", action="store_true", help="check the repo's files and manifests")
+    arguments = parser.parse_args()
+    if arguments.check:
+        return check()
+    unknown = set(arguments.tools) - set(tools())
+    if unknown:
+        parser.error(f"unknown tool: {', '.join(sorted(unknown))}")
+    for tool in arguments.tools or tools():
+        Installer(tool, arguments.dry_run).run()
+    if not arguments.dry_run and BACKUP_ROOT.exists():
+        print(f"backups: {BACKUP_ROOT}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
