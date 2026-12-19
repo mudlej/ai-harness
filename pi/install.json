@@ -1,0 +1,7 @@
+{
+  "target": "~/.pi/agent",
+  "link": [
+    "extensions/context-status-editor.ts",
+    "extensions/context-status-editor-lib"
+  ]
+}
