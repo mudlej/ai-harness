@@ -166,8 +166,8 @@ class Installer:
 
     def run(self):
         print(f"{self.tool} -> {self.target}")
-        for name in self.manifest.get("link", []):
-            self.link(name)
+        for entry in self.manifest.get("link", []):
+            self.link(entry)
         for name, rules in self.manifest.get("merge", {}).items():
             self.merge(name, rules)
         for source in self.manifest.get("fetch", []):
@@ -180,9 +180,10 @@ class Installer:
         if not self.changes:
             print("  up to date")
 
-    def link(self, name):
+    def link(self, entry):
+        name, path = link_parts(entry)
         source = self.source / name
-        destination = self.target / name
+        destination = self.target / path
         if destination.is_symlink() and destination.resolve() == source.resolve():
             return
         if destination.exists() or destination.is_symlink():
@@ -193,7 +194,7 @@ class Installer:
             destination.symlink_to(source)
 
     def managed_names(self):
-        names = list(self.manifest.get("link", []))
+        names = [link_parts(entry)[1] for entry in self.manifest.get("link", [])]
         for source in self.manifest.get("fetch", []):
             names.extend(source["copy"])
         return names
@@ -307,6 +308,12 @@ class Installer:
             self.say(f"move {path} to {self.backup(path)}")
 
 
+def link_parts(entry):
+    if isinstance(entry, str):
+        return entry, entry
+    return entry["source"], entry["path"]
+
+
 def git(arguments):
     subprocess.run(["git", *arguments], check=True)
 
@@ -374,7 +381,7 @@ def check():
             print(f"{path.relative_to(REPO)}: {error}")
     for tool in tools():
         manifest = load_json(REPO / tool / "install.json")
-        for name in [*manifest.get("link", []), *manifest.get("merge", {})]:
+        for name in [*(link_parts(entry)[0] for entry in manifest.get("link", [])), *manifest.get("merge", {})]:
             if not (REPO / tool / name).exists():
                 failures += 1
                 print(f"{tool}/install.json: {name} is missing from {tool}/")

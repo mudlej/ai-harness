@@ -13,6 +13,7 @@ statusLine:
     - git
     - context_pct
   rightSegments:
+    - usage
     - session_name
   segmentOptions:
     model:

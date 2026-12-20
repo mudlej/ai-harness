@@ -19,7 +19,6 @@
       "Bash(git -C * branch*)",
       "Bash(git -C * show*)",
       "Bash(git -C * blame*)",
-      "Bash(git -C * remote -v*)",
       "Bash(git -C * fetch*)",
       "Bash(git -C * merge-tree*)",
       "Bash(git -C * rev-parse*)",
