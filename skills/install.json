@@ -1,7 +1,8 @@
 {
   "target": "~/.agents/skills",
   "link": [
-    "single-file-app"
+    "single-file-app",
+    "pr-review-loop"
   ],
   "fetch": [
     {
