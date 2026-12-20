@@ -1,0 +1,11 @@
+{
+  "target": "~",
+  "link": [
+    { "source": "AGENTS.md", "path": ".claude/CLAUDE.md" },
+    { "source": "AGENTS.md", "path": ".codex/AGENTS.md" },
+    { "source": "AGENTS.md", "path": ".pi/agent/AGENTS.md" },
+    { "source": "AGENTS.md", "path": ".omp/agent/AGENTS.md" },
+    { "source": "AGENTS.md", "path": ".config/opencode/AGENTS.md" },
+    { "source": "SUBAGENTS.md", "path": ".agents/SUBAGENTS.md" }
+  ]
+}
