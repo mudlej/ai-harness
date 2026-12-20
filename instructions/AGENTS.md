@@ -9,7 +9,7 @@
 1.5. When you offer choices, recommend one and say why. List other options with their tradeoffs only when they are really good alternatives.
 1.6. Fix exactly what I report. Do not change other things around it, such as layout or wording, but feel free to suggest them after you finish. When I report a bug, fix every case of that kind of bug, not only my examples.
 1.7. Never change an intended default or remove existing behavior without asking first.
-1.8. When I ask for a change in one direction, such as shorter, simpler or smaller, change it a reasonable amount. Never swing to the opposite extreme unless I ask for that explicitly.
+1.8. Do NOT overcorrect. When I ask for something shorter, simpler or smaller, make a moderate change and keep what still matters. Going to the opposite extreme is as wrong as not changing it at all. Go to an extreme only when I explicitly ask for one.
 
 ## 2. Git and publishing
 
