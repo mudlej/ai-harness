@@ -1,0 +1,3 @@
+interface:
+  display_name: "Single-file app"
+  short_description: "Build an app that ships as one self-contained file per OS"

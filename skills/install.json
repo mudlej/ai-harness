@@ -1,0 +1,39 @@
+{
+  "target": "~/.agents/skills",
+  "link": [
+    "single-file-app"
+  ],
+  "fetch": [
+    {
+      "repo": "https://github.com/mattpocock/skills",
+      "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+      "copy": {
+        "code-review": "skills/engineering/code-review",
+        "diagnosing-bugs": "skills/engineering/diagnosing-bugs",
+        "domain-modeling": "skills/engineering/domain-modeling",
+        "grill-me": "skills/productivity/grill-me",
+        "grilling": "skills/productivity/grilling",
+        "prototype": "skills/engineering/prototype",
+        "research": "skills/engineering/research",
+        "setup-matt-pocock-skills": "skills/engineering/setup-matt-pocock-skills",
+        "to-spec": "skills/engineering/to-spec",
+        "to-tickets": "skills/engineering/to-tickets",
+        "triage": "skills/engineering/triage",
+        "wait-what": "skills/productivity/wait-what",
+        "wayfinder": "skills/engineering/wayfinder",
+        "writing-for-agents": "skills/productivity/writing-for-agents"
+      }
+    },
+    {
+      "repo": "https://github.com/mattpocock/skills",
+      "commit": "153fc1b93de6584562765cdce299324e1ff9e661",
+      "copy": {
+        "resolving-merge-conflicts": "skills/engineering/resolving-merge-conflicts"
+      }
+    }
+  ],
+  "mirror": [
+    "~/.claude/skills",
+    "~/.pi/agent/skills"
+  ]
+}

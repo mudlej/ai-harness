@@ -43,4 +43,7 @@ Each top-level folder with an `install.json` is one tool. `archived/` holds old 
   - `unset`: key paths removed from the target.
   - `prune`: list items under `path` whose JSON contains the text are removed.
   - `choose`: options tried in order at install time. The first whose `if_command` output contains `contains`, or that has no `if_command`, is merged too. Used for settings that depend on the machine, such as which logins exist.
+- `fetch`: copies folders from other git repos into `target`, each source pinned to a commit, so every machine gets the same files. `copy` maps the name in `target` to the path in that repo.
+- `mirror`: folders that get a link to every item `link` and `fetch` put in `target`, for tools that do not read `target` themselves. Broken links there that point into `target` are moved away.
+- Items `link` and `fetch` installed before but no longer listed are moved to the backup folder on the next install.
 - `remove`: paths in `target` (globs allowed) moved to the backup folder. `only_if_contains` touches a file only when it holds that text.

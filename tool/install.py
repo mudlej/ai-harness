@@ -3,11 +3,14 @@
 
 import argparse
 import difflib
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
+import tarfile
+import tempfile
 import sys
 import time
 import tomllib
@@ -16,6 +19,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
 BACKUP_ROOT = DATA / "ai-harness" / "backups" / time.strftime("%Y%m%d-%H%M%S")
+STATE_ROOT = DATA / "ai-harness" / "state"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "ai-harness" / "sources"
 
 
 def tools():
@@ -147,8 +152,12 @@ class Installer:
         self.changes += 1
         print(f"  {'would ' if self.dry_run else ''}{message}")
 
+    def backup_path(self, path):
+        relative = path.relative_to(self.target) if path.is_relative_to(self.target) else Path(*path.parts[1:])
+        return BACKUP_ROOT / self.tool / relative
+
     def backup(self, path):
-        destination = BACKUP_ROOT / self.tool / path.relative_to(self.target)
+        destination = self.backup_path(path)
         if self.dry_run:
             return destination
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -161,6 +170,11 @@ class Installer:
             self.link(name)
         for name, rules in self.manifest.get("merge", {}).items():
             self.merge(name, rules)
+        for source in self.manifest.get("fetch", []):
+            self.fetch(source)
+        self.retire_unmanaged()
+        for folder in self.manifest.get("mirror", []):
+            self.mirror(Path(os.path.expanduser(folder)))
         for entry in self.manifest.get("remove", []):
             self.remove(entry)
         if not self.changes:
@@ -177,6 +191,68 @@ class Installer:
         if not self.dry_run:
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.symlink_to(source)
+
+    def managed_names(self):
+        names = list(self.manifest.get("link", []))
+        for source in self.manifest.get("fetch", []):
+            names.extend(source["copy"])
+        return names
+
+    def fetch(self, source):
+        checkout = CACHE / re.sub(r"[^A-Za-z0-9._-]+", "-", source["repo"].split("://")[-1]).strip("-")
+        commit = source["commit"]
+        if not (checkout / ".git").exists():
+            checkout.parent.mkdir(parents=True, exist_ok=True)
+            git(["clone", "--quiet", "--filter=blob:none", "--no-checkout", source["repo"], str(checkout)])
+        if subprocess.run(["git", "-C", str(checkout), "cat-file", "-e", f"{commit}^{{commit}}"], capture_output=True).returncode:
+            git(["-C", str(checkout), "fetch", "--quiet", "origin", commit])
+        for name, path in source["copy"].items():
+            with tempfile.TemporaryDirectory() as temporary:
+                archive = subprocess.run(["git", "-C", str(checkout), "archive", "--format=tar", commit, path], capture_output=True, check=True).stdout
+                with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+                    try:
+                        tar.extractall(temporary, filter="data")
+                    except TypeError:
+                        tar.extractall(temporary)
+                fresh = Path(temporary) / path
+                destination = self.target / name
+                if destination.is_dir() and not destination.is_symlink() and same_tree(fresh, destination):
+                    continue
+                if destination.exists() or destination.is_symlink():
+                    self.say(f"back up {destination} to {self.backup(destination)}")
+                self.say(f"copy {name} from {source['repo']} at {commit[:7]}")
+                if not self.dry_run:
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copytree(fresh, destination)
+
+    def retire_unmanaged(self):
+        state = STATE_ROOT / f"{self.tool}.json"
+        current = self.managed_names()
+        previous = load_json(state)["managed"] if state.exists() else []
+        for name in previous:
+            path = self.target / name
+            if name not in current and (path.exists() or path.is_symlink()):
+                self.say(f"move {path} to {self.backup(path)}, it is no longer in the repo")
+        if not self.dry_run and current != previous:
+            state.parent.mkdir(parents=True, exist_ok=True)
+            state.write_text(json.dumps({"managed": current}, indent=2) + "\n")
+
+    def mirror(self, folder):
+        for name in self.managed_names():
+            link = folder / name
+            pointer = os.path.relpath(self.target / name, folder)
+            if link.is_symlink() and os.readlink(link) == pointer:
+                continue
+            if link.exists() or link.is_symlink():
+                self.say(f"back up {link} to {self.backup(link)}")
+            self.say(f"link {link} -> {pointer}")
+            if not self.dry_run:
+                folder.mkdir(parents=True, exist_ok=True)
+                link.symlink_to(pointer)
+        if folder.is_dir():
+            for link in sorted(folder.iterdir()):
+                if link.is_symlink() and not link.exists() and (folder / os.readlink(link)).resolve().is_relative_to(self.target.resolve()):
+                    self.say(f"move broken link {link} to {self.backup(link)}")
 
     def merge(self, name, rules):
         destination = self.target / name
@@ -215,7 +291,7 @@ class Installer:
         temporary.replace(destination)
 
     def backup_copy_path(self, path):
-        destination = BACKUP_ROOT / self.tool / path.relative_to(self.target)
+        destination = self.backup_path(path)
         destination.parent.mkdir(parents=True, exist_ok=True)
         return destination
 
@@ -229,6 +305,16 @@ class Installer:
             if needle and (path.is_dir() or needle not in path.read_text(errors="replace")):
                 continue
             self.say(f"move {path} to {self.backup(path)}")
+
+
+def git(arguments):
+    subprocess.run(["git", *arguments], check=True)
+
+
+def same_tree(left, right):
+    def files(root):
+        return {str(path.relative_to(root)): path.read_bytes() for path in root.rglob("*") if path.is_file()}
+    return files(left) == files(right)
 
 
 def deep_merge(target, source, replace, prefix):
