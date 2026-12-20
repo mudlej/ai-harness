@@ -1,0 +1,33 @@
+modelRoles:
+  default: opencode-go/deepseek-v4.1-flash:high
+symbolPreset: unicode
+theme:
+  dark: dark-terminal
+  light: light-sunset
+statusLine:
+  preset: custom
+  separator: powerline-thin
+  leftSegments:
+    - model
+    - path
+    - git
+    - context_pct
+  rightSegments:
+    - session_name
+  segmentOptions:
+    model:
+      showThinkingLevel: true
+    path:
+      abbreviate: true
+      maxLength: 40
+      stripWorkPrefix: true
+    git:
+      showBranch: true
+      showStaged: false
+      showUnstaged: false
+      showUntracked: false
+hideThinkingBlock: true
+composer:
+  shape: box
+update:
+  auto: false

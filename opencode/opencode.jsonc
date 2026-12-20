@@ -1,0 +1,28 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "deepinfra": {
+      "name": "DeepInfra",
+      "env": ["DEEPINFRA_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://api.deepinfra.com/v1/openai"
+      },
+      "models": {
+        "ds-flash": {
+          "modelID": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+          "name": "DeepSeek V4.1 Flash",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
+          "limit": { "context": 1000000 },
+          "variants": [
+            { "id": "flex", "body": { "service_tier": "flex" } }
+          ]
+        }
+      }
+    }
+  }
+}

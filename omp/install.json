@@ -1,0 +1,6 @@
+{
+  "target": "~/.omp/agent",
+  "merge": {
+    "config.yml": {}
+  }
+}

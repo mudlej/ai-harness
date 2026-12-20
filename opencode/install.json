@@ -1,0 +1,29 @@
+{
+  "target": "~/.config/opencode",
+  "merge": {
+    "opencode.jsonc": {
+      "choose": [
+        {
+          "label": "subagents on OpenCode Go",
+          "if_command": ["opencode", "auth", "list"],
+          "contains": "OpenCode Go",
+          "merge": {
+            "agents": {
+              "explore": { "model": "opencode-go/deepseek-v4.1-flash" },
+              "general": { "model": "opencode-go/deepseek-v4.1-flash" }
+            }
+          }
+        },
+        {
+          "label": "subagents on DeepInfra",
+          "merge": {
+            "agents": {
+              "explore": { "model": "deepinfra/ds-flash#flex" },
+              "general": { "model": "deepinfra/ds-flash#flex" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

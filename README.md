@@ -38,8 +38,9 @@ Each top-level folder with an `install.json` is one tool. `archived/` holds old 
 
 - `target`: the folder the tool reads its config from.
 - `link`: files symlinked from the repo into `target`, so later repo edits apply at once.
-- `merge`: JSON or TOML files merged into the copy in `target`. Repo values win, and everything else in the file stays, such as hooks other tools add and settings the CLI writes itself.
+- `merge`: JSON, JSONC, TOML or YAML files merged into the copy in `target`. Repo values win, and everything else in the file stays, such as hooks other tools add and settings the CLI writes itself.
   - `replace`: key paths whose whole value comes from the repo, so old entries do not linger.
   - `unset`: key paths removed from the target.
   - `prune`: list items under `path` whose JSON contains the text are removed.
+  - `choose`: options tried in order at install time. The first whose `if_command` output contains `contains`, or that has no `if_command`, is merged too. Used for settings that depend on the machine, such as which logins exist.
 - `remove`: paths in `target` (globs allowed) moved to the backup folder. `only_if_contains` touches a file only when it holds that text.

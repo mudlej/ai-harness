@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 import tomllib
@@ -30,7 +31,57 @@ def load_config(path):
     if Path(path).suffix == ".toml":
         with open(path, "rb") as f:
             return tomllib.load(f)
+    if Path(path).suffix == ".jsonc":
+        return json.loads(strip_jsonc(Path(path).read_text()))
+    if Path(path).suffix in (".yml", ".yaml"):
+        return yaml_module().safe_load(Path(path).read_text()) or {}
     return load_json(path)
+
+
+def yaml_module():
+    try:
+        import yaml
+    except ImportError:
+        sys.exit("YAML files need PyYAML: install python3-yaml or run pip install pyyaml")
+    return yaml
+
+
+def strip_jsonc(text):
+    out = []
+    index = 0
+    in_string = False
+    while index < len(text):
+        char = text[index]
+        if in_string:
+            out.append(char)
+            if char == "\\":
+                out.append(text[index + 1])
+                index += 1
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+            out.append(char)
+        elif text.startswith("//", index):
+            index = text.find("\n", index)
+            if index == -1:
+                break
+            continue
+        elif text.startswith("/*", index):
+            index = text.index("*/", index) + 2
+            continue
+        else:
+            out.append(char)
+        index += 1
+    return re.sub(r",(\s*[}\]])", r"\1", "".join(out))
+
+
+def command_output_contains(command, needle):
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0 and needle in result.stdout + result.stderr
 
 
 def dump_config(path, document):
@@ -38,6 +89,12 @@ def dump_config(path, document):
         text = dump_toml(document)
         if tomllib.loads(text) != document:
             raise ValueError(f"writing {path} as TOML would change its meaning")
+        return text
+    if Path(path).suffix in (".yml", ".yaml"):
+        yaml = yaml_module()
+        text = yaml.safe_dump(document, sort_keys=False, allow_unicode=True, default_flow_style=False)
+        if yaml.safe_load(text) != document:
+            raise ValueError(f"writing {path} as YAML would change its meaning")
         return text
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
@@ -125,7 +182,14 @@ class Installer:
         destination = self.target / name
         current = load_config(destination) if destination.exists() else {}
         merged = json.loads(json.dumps(current))
-        deep_merge(merged, load_config(self.source / name), set(rules.get("replace", [])), "")
+        replace = set(rules.get("replace", []))
+        deep_merge(merged, load_config(self.source / name), replace, "")
+        for option in rules.get("choose", []):
+            condition = option.get("if_command")
+            if condition is None or command_output_contains(condition, option.get("contains", "")):
+                print(f"  chose: {option.get('label', 'default')}")
+                deep_merge(merged, option["merge"], replace, "")
+                break
         for key_path in rules.get("unset", []):
             unset(merged, key_path)
         for rule in rules.get("prune", []):
@@ -215,7 +279,7 @@ def check():
         if ".git" in path.parts or not path.is_file():
             continue
         try:
-            if path.suffix in (".json", ".toml"):
+            if path.suffix in (".json", ".jsonc", ".toml", ".yml", ".yaml"):
                 load_config(path)
             elif path.suffix == ".py":
                 compile(path.read_text(), str(path), "exec")
