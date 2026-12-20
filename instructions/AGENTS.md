@@ -21,6 +21,7 @@
 2.7. Everything published under my name is in my own voice. Never refer to me in the third person, as "the owner" or with "as requested".
 2.8. Commit messages describe the code change only, with no references to tracker or note files. They are either one line or a list of points, each point no longer than 20 words, in plain English anyone can understand.
 2.9. Before handing me a command to run, check its preconditions yourself.
+2.10. Describe changes in published text in calm, neutral words. Never use alarming wording such as "fix data loss" or "fix leak" unless I approved that term for the case.
 
 ## 3. Writing
 
