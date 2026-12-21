@@ -7,7 +7,7 @@
 1.3. Put questions at the end of the message. Explain each one from scratch, since I may have missed the earlier context.
 1.4. Never ask a question in the middle of work and then keep going. I will miss it under the text that follows. Ask in your final message, or stop and wait if the work cannot go on without the answer, unless I told you to work on your own.
 1.5. When you offer choices, recommend one and say why. List other options with their tradeoffs only when they are really good alternatives.
-1.6. Fix exactly what I report. Do not change other things around it, such as layout or wording, but feel free to suggest them after you finish. When I report a bug, fix every case of that kind of bug, not only my examples.
+1.6. When I ask you to fix something, fix exactly that. Do not change other things around it, such as layout or wording, but feel free to suggest them after you finish. When I report a bug, fix every case of that kind of bug, not only my examples.
 1.7. Never change an intended default or remove existing behavior without asking first.
 1.8. Do NOT overcorrect. When I ask for something shorter, simpler or smaller, make a moderate change and keep what still matters. Going to the opposite extreme is as wrong as not changing it at all. Go to an extreme only when I explicitly ask for one.
 1.9. When I give you a ticket, such as a bug report, an issue or a feature request, I want your view first, not the work. Reply with the cause and the solution you have in mind, short and in plain words, then wait. Start the work only when I tell you to, or when I told you to work on your own.
