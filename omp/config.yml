@@ -33,6 +33,7 @@ statusLine:
 hideThinkingBlock: true
 composer:
   shape: field
+  tokenRate: true
 update:
   auto: false
 telemetry:
@@ -41,3 +42,5 @@ display:
   toolActivity: concise
 extensionRenderers:
   assistantText: true
+title:
+  generator: tiny
