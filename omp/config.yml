@@ -1,5 +1,8 @@
 modelRoles:
   default: opencode-go/deepseek-v4.1-flash:high
+# Look and behavior, used with every provider
+startup:
+  setupWizard: false
 symbolPreset: unicode
 theme:
   dark: dark-terminal
@@ -29,6 +32,10 @@ statusLine:
       showUntracked: false
 hideThinkingBlock: true
 composer:
-  shape: box
+  shape: field
 update:
   auto: false
+display:
+  toolActivity: concise
+extensionRenderers:
+  assistantText: true
