@@ -1,3 +1,15 @@
 [tui]
 status_line = ["model-with-reasoning", "current-dir", "git-branch", "branch-changes", "context-window-size", "context-used", "estimated-thread-cost", "task-progress", "run-state"]
 status_line_use_colors = true
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[otel]
+exporter = "none"
+metrics_exporter = "none"
+trace_exporter = "none"
+log_user_prompt = false

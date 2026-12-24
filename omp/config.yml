@@ -35,6 +35,8 @@ composer:
   shape: field
 update:
   auto: false
+telemetry:
+  otlpExportEnabled: false
 display:
   toolActivity: concise
 extensionRenderers:
