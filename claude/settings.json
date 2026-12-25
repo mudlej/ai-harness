@@ -125,5 +125,9 @@
       "Thinking"
     ]
   },
-  "autoUpdatesChannel": "latest"
+  "autoUpdatesChannel": "latest",
+  "autoCompactEnabled": true,
+  "idleCompaction": false,
+  "precomputeCompactionEnabled": false,
+  "autoCompactWindow": 1000000
 }
