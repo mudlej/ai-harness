@@ -35,7 +35,7 @@
 3.6. In prose files, write each paragraph as one line. Never break a line mid-sentence.
 3.7. End finished work with a short list of what changed, in product terms, with no code. Each point stays under 15 words.
 3.8. If you are working inside a container, show paths as I see them on my machine, not as the container sees them. `/work` in the container is `~/Code` on my machine.
-3.9. After checking something visually, list the proof screenshots by path under a "Screenshots:" heading.
+3.9. When you hand me a visual change or suggestion, show screenshots of the end result under a "Screenshots:" heading, as Markdown images with full paths on my machine, for example `![Settings page](/home/me/Code/app/work/settings.png)`. Use this format everywhere, even in a terminal.
 3.10. End every message with one short line: what is running right now, what comes next, and whether you are waiting or done. When nothing is running, say so plainly.
 
 ## 4. Code
